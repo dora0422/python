@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><style>body{margin:0;font:14px system-ui,sans-serif;color:#493326}button{font:inherit;font-weight:650;background:#fffdf9;color:#805035;border:1px solid #d9cbb9;border-radius:12px;padding:10px 15px;cursor:pointer}button:disabled{opacity:.5}#status{font-size:12px;margin:6px 0;line-height:1.4}</style></head><body><div id="location" hidden><button id="loc">使用我的位置</button> <button id="clear">清除定位</button><div id="status" role="status">僅在你同意後取得位置。</div></div><script>
+const send=(type,extra={})=>window.parent.postMessage({isStreamlitMessage:true,type,...extra},'*');
+const value=v=>send('streamlit:setComponentValue',{value:v,dataType:'json'});
+const height=h=>send('streamlit:setFrameHeight',{height:h});
+let loaded=false, mode='';
+window.addEventListener('message',e=>{if(e.source!==window.parent||e.data?.type!=='streamlit:render')return;const a=e.data.args||{};mode=a.mode;
+ if(mode==='favorites'){document.getElementById('location').hidden=true;height(0);try{if(!loaded){loaded=true;let ids=JSON.parse(localStorage.getItem('cafefinder.publicFavorites.v1')||'[]');value({ids:Array.isArray(ids)?ids:[],available:true});}if(a.ready)localStorage.setItem('cafefinder.publicFavorites.v1',JSON.stringify(a.ids||[]));}catch(err){if(!window.storageError){window.storageError=true;value({ids:[],available:false});}}}
+ if(mode==='location'){document.getElementById('location').hidden=false;height(90);}
+});
+const status=document.getElementById('status'),btn=document.getElementById('loc');
+btn.onclick=()=>{if(!navigator.geolocation){status.textContent='瀏覽器不支援定位，請改用手動座標。';value({kind:'error'});return;}btn.disabled=true;status.textContent='正在等待定位授權…';navigator.geolocation.getCurrentPosition(p=>{btn.disabled=false;status.textContent='已取得位置，可依距離篩選。';value({kind:'position',lat:p.coords.latitude,lon:p.coords.longitude,stamp:Date.now()});},()=>{btn.disabled=false;status.textContent='無法取得位置，請檢查權限或使用手動座標。';value({kind:'error',stamp:Date.now()});},{enableHighAccuracy:false,timeout:10000,maximumAge:0});};
+document.getElementById('clear').onclick=()=>{status.textContent='已清除定位。';value({kind:'clear',stamp:Date.now()});};
+send('streamlit:componentReady',{apiVersion:1});height(0);
+</script></body></html>
